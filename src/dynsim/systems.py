@@ -17,6 +17,11 @@ from numpy.typing import NDArray
 
 Array = NDArray[np.float64]
 
+# Baseline parameters shared by the builders and samplers.
+DEFAULT_M = 5
+DEFAULT_K = 2500
+DEFAULT_C = 2
+
 
 class ModalProperties(NamedTuple):
     """
@@ -130,7 +135,9 @@ def _modal(system: SystemMatrices, complex_modes: bool) -> ModalProperties:
     return ModalProperties(wn / (2 * np.pi), zeta, phi)
 
 
-def make_mdof_tower(ndof: int, m: float = 5, k: float = 2500, c: float = 2) -> SystemMatrices:
+def make_mdof_tower(
+    ndof: int, m: float = DEFAULT_M, k: float = DEFAULT_K, c: float = DEFAULT_C
+) -> SystemMatrices:
     r"""
     System matrices for a simple tower where m, k, c are the same on every floor.
 
@@ -167,7 +174,9 @@ def make_mdof_tower(ndof: int, m: float = 5, k: float = 2500, c: float = 2) -> S
     return SystemMatrices(M, k * template, c * template)
 
 
-def make_mdof_chain(ndof: int, m: float = 5, k: float = 2500, c: float = 2) -> SystemMatrices:
+def make_mdof_chain(
+    ndof: int, m: float = DEFAULT_M, k: float = DEFAULT_K, c: float = DEFAULT_C
+) -> SystemMatrices:
     r"""
     System matrices for a chain of masses joined by springs and dampers, grounded at both ends.
 

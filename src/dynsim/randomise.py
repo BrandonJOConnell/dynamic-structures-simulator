@@ -99,7 +99,7 @@ from typing import Literal
 
 import numpy as np
 
-from .systems import SystemMatrices
+from .systems import DEFAULT_C, DEFAULT_K, DEFAULT_M, SystemMatrices
 
 Kind = Literal["tower", "chain"]
 
@@ -283,9 +283,9 @@ class RandomisedSystem:
 def build_system(
     kind: Kind,
     ndof: int,
-    m: float | np.ndarray = 5,
-    k: float = 2500,
-    c: float = 2,
+    m: float | np.ndarray = DEFAULT_M,
+    k: float = DEFAULT_K,
+    c: float = DEFAULT_C,
     features: Sequence[Feature] = (),
 ) -> RandomisedSystem:
     """Build a baseline tower/chain and apply the given features, in order."""
@@ -648,9 +648,9 @@ def sample_features(
     rng: int | np.random.Generator | None,
     kind: Kind,
     ndof: int,
-    m: float | np.ndarray = 5,
-    k: float = 2500,
-    c: float = 2,
+    m: float | np.ndarray = DEFAULT_M,
+    k: float = DEFAULT_K,
+    c: float = DEFAULT_C,
     feature_types: Sequence = DEFAULT_FEATURE_TYPES,
 ) -> list[Feature]:
     """
@@ -671,9 +671,9 @@ def sample_system(
     rng: int | np.random.Generator | None,
     kind: Kind,
     ndof: int,
-    m: float | np.ndarray = 5,
-    k: float = 2500,
-    c: float = 2,
+    m: float | np.ndarray = DEFAULT_M,
+    k: float = DEFAULT_K,
+    c: float = DEFAULT_C,
     feature_types: Sequence = DEFAULT_FEATURE_TYPES,
 ) -> RandomisedSystem:
     """Sample features and build the system. `rng` can be a seed or a Generator."""
