@@ -34,16 +34,25 @@ def test_tikz_structure(kind):
     assert tex.startswith(r"\begin{tikzpicture}") and tex.rstrip().endswith(r"\end{tikzpicture}")
     assert tex.count(r"\node[mass") == rs.system.ndof  # every mass, including the appendage
     assert tex.count(r"\begin{scope}") == tex.count(r"\end{scope}")
-    for entry in ("increased k, c", "decreased k, c", "added ground link", "added mass-spring-damper",
+    for entry in ("increased k}", "decreased k}", "added ground link", "added mass-spring-damper",
                   "heavier mass", "lighter mass"):
         assert entry in tex
+
+@pytest.mark.parametrize(
+    "factors, entry",
+    [((2.0, 1.0), "increased k"), ((1.0, 2.0), "increased c"), ((0.5, 0.5), "decreased k, c")],
+)
+def test_legend_names_only_what_changed(factors, entry):
+    tex = to_tikz(build_system("tower", 3, features=[ScaleConnection(1, *factors)]))
+    assert f"{{{entry}}}" in tex
+    assert tex.count("creased") == 1
 
 
 @pytest.mark.parametrize("kind", ["tower", "chain"])
 def test_baseline_has_no_legend_and_labels_can_be_switched_off(kind):
     rs = build_system(kind, 4)
     tex = to_tikz(rs)
-    for entry in ("increased k, c", "decreased k, c", "added ground link", "added mass-spring-damper",
+    for entry in ("increased", "decreased", "added ground link", "added mass-spring-damper",
                   "heavier mass", "lighter mass"):
         assert entry not in tex
     assert "k{=}" in tex and "k{=}" not in to_tikz(rs, labels="none")

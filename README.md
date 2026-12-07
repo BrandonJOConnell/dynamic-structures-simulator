@@ -18,7 +18,7 @@ Build a baseline tower or chain, perturb it with randomised features (a stiffer 
 <img src="docs/img/baseline_chain.svg" width="100%" alt="Baseline 5-mass chain">
 <img src="docs/img/random_chain.svg" width="100%" alt="Randomised chain">
 
-*Red / blue: stiffness and damping raised / lowered. Green: added ground spring, or added mass-spring-damper (outlined block). Orange: heavier / lighter mass.*
+*Red / blue: stiffness or damping raised / lowered (the legend names which). Green: added ground spring, or added mass-spring-damper (outlined block). Orange: heavier / lighter mass.*
 
 ## Install
 
@@ -31,6 +31,13 @@ pip install git+https://github.com/brandonjoconnell/dynamic-structures-simulator
 ```
 
 Requires Python 3.10+, numpy and scipy. **Diagrams as SVG** additionally need `pdflatex` (TeX Live / MiKTeX) plus one PDF-to-SVG converter: `pdf2svg`, `pdftocairo` (poppler) or `dvisvgm`. Generating the TikZ code (`to_tikz`, `write_tex`) needs neither.
+
+These are system programs, not Python packages, so `uv` and `pip` cannot install them. On macOS with Homebrew:
+
+```bash
+brew install --cask mactex-no-gui   # pdflatex
+brew install poppler                # pdftocairo
+```
 
 ## Quick start
 
@@ -105,7 +112,7 @@ sample_system(42, "tower", 6, feature_types=[
 | `"ground"` | `GroundSpringSpec` | Adds springs to ground (spring only, no damper) | `n=(0, 2)`, `k_range=(0.1, 1.0)` × baseline connection stiffness, `couple_damping=False`, `targets=None` |
 | `"ground_damper"` | `GroundDamperSpec` | Adds dampers to ground (damper only, no spring) | `n=(0, 2)`, `c_range=(0.1, 1.0)` × baseline connection damping, `targets=None` |
 | `"mass"` | `ScaleMassSpec` | Multiplies the mass of some floors | `n=(0, 2)`, `factor_range=(0.5, 2.0)`, `targets=None` |
-| `"appendage"` | `AppendageSpec` | Attaches a new mass (a new dof) to a floor through a spring and damper | `n=1`, `attach="top"`, `m_range=(0.1, 1.0)` × host mass, `k_range=(0.1, 1.0)` |
+| `"appendage"` | `AppendageSpec` | Attaches a new mass (a new dof) to a floor through a spring and damper | `n=1`, `attach="top"`, `m_range=(0.1, 1.0)` × host mass, `k_range=(0.1, 1.0)` × baseline connection stiffness, `couple_damping=True` |
 
 - **How many:** `n` is an inclusive `(min, max)` range, or an int for an exact count. `n=1` means exactly one, `n=0` means none. Counts are drawn per type and capped at what exists, and targets within one spec are distinct.
 - **Ranges** are log-uniform, so the default `(0.5, 2.0)` makes softening and stiffening equally likely. A range with equal ends, such as `(2, 2)`, fixes the magnitude.

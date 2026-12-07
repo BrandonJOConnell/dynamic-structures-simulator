@@ -352,10 +352,14 @@ def to_tikz(
     # ---- legend (only the categories present) -----------------------------------------
     if legend:
         items: list[tuple[str, str]] = []
-        if any(_changed(v) for v in (*kf.values(), *cf.values()) if v > 1):
-            items.append(("msdup", "increased k, c"))
-        if any(_changed(v) for v in (*kf.values(), *cf.values()) if v < 1):
-            items.append(("msddown", "decreased k, c"))
+        for colour, word in (("msdup", "increased"), ("msddown", "decreased")):
+            changed = [
+                name
+                for name, factors in (("k", kf), ("c", cf))
+                if any(_status_colour(v) == colour for v in factors.values())
+            ]
+            if changed:
+                items.append((colour, f"{word} {', '.join(changed)}"))
         if extra:
             items.append(("msdadded", "added ground link"))
         if app:
