@@ -10,7 +10,8 @@ Works on the `RandomisedSystem` objects from `dynsim.randomise`:
 
 What the picture shows
 ----------------------
-Every connection is a spring (coil) plus a damper (dashpot); an element with no stiffness
+Every connection is a spring (coil, or a zigzag with spring="zigzag") plus a damper (dashpot);
+an element with no stiffness
 (a ground damper) or no damping (a ground spring without a damper) is drawn without the
 missing symbol. With labels="values" each one is annotated with its effective k and c, and
 each mass with its value. Colours mark what the
@@ -68,8 +69,14 @@ import numpy as np
 from .randomise import RandomisedSystem, ScaleConnection, ScaleMass
 
 Labels = Literal["values", "none"]
+Spring = Literal["coil", "zigzag"]
 
 TIKZ_LIBS = r"\usetikzlibrary{decorations.pathmorphing}"
+
+_SPRINGS = {
+    "coil": "coil,aspect=0.7,segment length=2.2mm",
+    "zigzag": "zigzag,segment length=2.2mm",
+}
 
 _COLOURS = {
     "msdup": (200, 60, 40),
@@ -145,10 +152,14 @@ def to_tikz(
     labels: Labels = "values",
     index_base: int = 0,
     legend: bool = True,
+    spring: Spring = "coil",
 ) -> str:
     """Return a `tikzpicture` environment (as a string) drawing the system. Units are cm."""
     if labels not in ("values", "none"):
         raise ValueError("labels must be 'values' or 'none'")
+    if spring not in _SPRINGS:
+        raise ValueError("spring must be 'coil' or 'zigzag'")
+    decoration = _SPRINGS[spring]  # looked up here: the drawing helper `spring` below reuses the name
 
     tower = rs.kind == "tower"
     n = rs.ndof
@@ -374,7 +385,7 @@ def to_tikz(
     mass_font = r"\small" if tower else r"\footnotesize"
     header = [
         r"\begin{tikzpicture}[line width=0.7pt, line cap=round, line join=round,",
-        r"  spring/.style={decorate,decoration={coil,aspect=0.7,segment length=2.2mm,"
+        rf"  spring/.style={{decorate,decoration={{{decoration},"
         r"amplitude=1.4mm,pre length=3mm,post length=3mm}},",
         rf"  mass/.style={{draw,thick,rounded corners=1.5pt,inner sep=2pt,font={mass_font}}}]",
     ]
@@ -430,7 +441,7 @@ def render_svg(rs: RandomisedSystem, path: str | Path, *, keep_tex: bool = False
 
     Args:
         keep_tex: also save the standalone .tex next to the SVG.
-        **kwargs: passed to to_tikz (labels, index_base, legend) and to_standalone_tex (border_pt).
+        **kwargs: passed to to_tikz (labels, index_base, legend, spring) and to_standalone_tex (border_pt).
     """
     path = Path(path)
     if shutil.which("pdflatex") is None:

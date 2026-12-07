@@ -71,6 +71,15 @@ def test_unsupported_configurations_raise():
         to_tikz(build_system("tower", 3, features=[AddAppendage(2, 1, 1), AddAppendage(3, 1, 1)]))
     with pytest.raises(ValueError, match="labels"):
         to_tikz(build_system("tower", 3), labels="some")
+    with pytest.raises(ValueError, match="spring"):
+        to_tikz(build_system("tower", 3), spring="wavy")
+
+
+def test_spring_style():
+    rs = build_system("tower", 3)
+    assert "decoration={coil," in to_tikz(rs)
+    zigzag = to_tikz(rs, spring="zigzag")
+    assert "decoration={zigzag," in zigzag and "coil" not in zigzag
 
 
 def test_standalone_document():
