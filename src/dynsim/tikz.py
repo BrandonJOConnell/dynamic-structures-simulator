@@ -439,15 +439,22 @@ def _find_converter() -> str:
     )
 
 
+def _svg_path(path: str | Path) -> Path:
+    """`path` as a Path, with `.svg` added if it has no extension."""
+    path = Path(path)
+    return path if path.suffix else path.with_suffix(".svg")
+
+
 def render_svg(rs: RandomisedSystem, path: str | Path, *, keep_tex: bool = False, **kwargs) -> Path:
     """
-    Compile the diagram with pdflatex and save it as an SVG at `path`.
+    Compile the diagram with pdflatex and save it as an SVG at `path`, and return the path written.
+    A path with no extension gets `.svg` added; one with an extension is used as given.
 
     Args:
         keep_tex: also save the standalone .tex next to the SVG.
         **kwargs: passed to to_tikz (labels, index_base, legend, spring) and to_standalone_tex (border_pt).
     """
-    path = Path(path)
+    path = _svg_path(path)
     if shutil.which("pdflatex") is None:
         raise RuntimeError("pdflatex not found on PATH. Install a TeX distribution (TeX Live / MiKTeX).")
     converter = _find_converter()
