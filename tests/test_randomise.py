@@ -438,3 +438,46 @@ def test_sample_features_accepts_a_seed_or_a_generator():
     from_seed = sample_features(111, "chain", 3)
     from_generator = sample_features(np.random.default_rng(111), "chain", 3)
     assert from_seed == from_generator
+
+
+def test_system_records_its_baseline_parameters():
+    rs = build_system("tower", 3, m=[1.0, 2.0, 3.0], k=900, c=1.5, features=[AddAppendage(2, 1.0, 500, 0.5)])
+    assert rs.m == (1.0, 2.0, 3.0) and rs.k == 900 and rs.c == 1.5  # appendage mass not included
+    assert build_system("chain", 2).m == (5.0, 5.0)
+
+
+@pytest.mark.parametrize("kind", ["tower", "chain"])
+@pytest.mark.parametrize("feature_types", [None, ["scale", "mass"], ["ground_damper", "appendage"], []])
+def test_sample_matches_sample_system_and_the_old_path(kind, feature_types):
+    kwargs = {} if feature_types is None else {"feature_types": feature_types}
+    for seed in range(20):
+        base = build_system(kind, 5, m=[4, 5, 6, 5, 4], k=3000, c=3)
+        via_method = base.sample(seed, **kwargs)
+        via_shortcut = sample_system(seed, kind, 5, m=[4, 5, 6, 5, 4], k=3000, c=3, **kwargs)
+        feats = sample_features(seed, kind, 5, m=[4, 5, 6, 5, 4], k=3000, c=3, **kwargs)
+        old_path = build_system(kind, 5, m=[4, 5, 6, 5, 4], k=3000, c=3, features=feats)
+        for other in (via_shortcut, old_path):
+            assert via_method.features == other.features
+            assert np.array_equal(via_method.system.K, other.system.K)
+            assert np.array_equal(via_method.system.M, other.system.M)
+
+
+def test_sample_gives_a_new_system_and_leaves_the_baseline_alone():
+    base = build_system("tower", 4)
+    rs = base.sample(1, feature_types=[ScaleMassSpec(n=1)])
+    assert base.features == () and len(rs.features) == 1
+    assert rs.m == base.m and rs.k == base.k and rs.c == base.c
+
+
+def test_sample_accepts_a_generator_and_unseeded_rng():
+    base = build_system("tower", 4)
+    assert base.sample(np.random.default_rng(3)).features == base.sample(3).features
+    base.sample()  # unseeded
+
+
+def test_sample_needs_an_unmodified_baseline():
+    modified = build_system("tower", 4, features=[ScaleMass(1, 2.0)])
+    with pytest.raises(ValueError, match="unmodified baseline"):
+        modified.sample(1)
+    with pytest.raises(ValueError, match="unmodified baseline"):
+        build_system("tower", 4).sample(1, feature_types=[ScaleMassSpec(n=1)]).sample(1)
