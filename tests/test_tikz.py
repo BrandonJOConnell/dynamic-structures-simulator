@@ -86,9 +86,11 @@ def test_unsupported_configurations_raise():
 
 def test_spring_style():
     rs = build_system("tower", 3)
-    assert "decoration={coil," in to_tikz(rs)
-    zigzag = to_tikz(rs, spring="zigzag")
-    assert "decoration={zigzag," in zigzag and "coil" not in zigzag
+    default = to_tikz(rs)
+    assert "decoration={zigzag," in default and "coil" not in default
+    assert default == to_tikz(rs, spring="zigzag")
+    coil = to_tikz(rs, spring="coil")
+    assert "decoration={coil," in coil and "zigzag" not in coil
 
 
 def test_standalone_document():

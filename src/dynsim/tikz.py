@@ -10,7 +10,7 @@ Works on the `RandomisedSystem` objects from `dynsim.randomise`:
 
 What the picture shows
 ----------------------
-Every connection is a spring (coil, or a zigzag with spring="zigzag") plus a damper (dashpot);
+Every connection is a spring (zigzag, or a coil with spring="coil") plus a damper (dashpot);
 an element with no stiffness
 (a ground damper) or no damping (a ground spring without a damper) is drawn without the
 missing symbol. With labels="values" each one is annotated with its effective k and c, and
@@ -152,7 +152,7 @@ def to_tikz(
     labels: Labels = "values",
     index_base: int = 0,
     legend: bool = True,
-    spring: Spring = "coil",
+    spring: Spring = "zigzag",
 ) -> str:
     """Return a `tikzpicture` environment (as a string) drawing the system. Units are cm."""
     if labels not in ("values", "none"):
