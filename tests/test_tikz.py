@@ -16,6 +16,7 @@ from dynsim import (
     to_standalone_tex,
     to_tikz,
 )
+from dynsim.tikz import _svg_path
 
 FULL = [
     ScaleConnection(1, 1.8),
@@ -93,6 +94,13 @@ def test_spring_style():
     assert "decoration={coil," in coil and "zigzag" not in coil
 
 
+def test_svg_path_gets_an_extension_only_when_missing(tmp_path):
+    assert _svg_path(tmp_path / "fig") == tmp_path / "fig.svg"
+    assert _svg_path(str(tmp_path / "figs" / "tower")) == tmp_path / "figs" / "tower.svg"
+    assert _svg_path(tmp_path / "fig.svg") == tmp_path / "fig.svg"
+    assert _svg_path(tmp_path / "fig.v2") == tmp_path / "fig.v2"  # an extension you gave is kept
+
+
 def test_standalone_document():
     tex = to_standalone_tex(build_system("chain", 3), border_pt=4)
     assert r"\documentclass[tikz,border=4pt]{standalone}" in tex
@@ -107,6 +115,13 @@ def test_missing_toolchain_gives_clear_errors(monkeypatch, tmp_path):
     monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/pdflatex" if name == "pdflatex" else None)
     with pytest.raises(RuntimeError, match="converter"):
         render_svg(rs, tmp_path / "a.svg")
+
+
+@pytest.mark.latex
+def test_render_svg_adds_a_missing_extension(latex_toolchain, tmp_path):
+    out = render_svg(build_system("tower", 3), tmp_path / "fig", keep_tex=True)
+    assert out == tmp_path / "fig.svg" and out.exists() and not (tmp_path / "fig").exists()
+    assert (tmp_path / "fig.tex").exists()
 
 
 @pytest.mark.latex
