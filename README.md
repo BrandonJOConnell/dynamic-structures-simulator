@@ -168,7 +168,7 @@ tower = build_system("tower", 4)
 render_batch([tower.sample(s) for s in range(10)], "figs", stem="tower")
 ```
 
-Options: `labels="none"` (no numbers), `legend=False`, `index_base=1` (number floors from 1), `spring="zigzag"` (pointed springs instead of coils). To use `to_tikz` output in your own LaTeX you need `\usepackage{tikz}` and `\usetikzlibrary{decorations.pathmorphing}`. Towers are drawn vertically, chains horizontally. Springs and dampers added to the same floor are parallel elements and are drawn as one pair; a spring with no damper (or a damper with no spring) is drawn without the missing symbol. The renderer supports at most one appendage per floor, attached to a baseline floor.
+Options: `labels="none"` (no numbers), `legend=False`, `index_base=1` (number floors from 1), `spring="coil"` (coil springs instead of the default pointed zigzag). To use `to_tikz` output in your own LaTeX you need `\usepackage{tikz}` and `\usetikzlibrary{decorations.pathmorphing}`. Towers are drawn vertically, chains horizontally. Springs and dampers added to the same floor are parallel elements and are drawn as one pair; a spring with no damper (or a damper with no spring) is drawn without the missing symbol. The renderer supports at most one appendage per floor, attached to a baseline floor.
 
 ## Simulating and checking against the truth
 
