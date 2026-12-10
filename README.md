@@ -156,6 +156,22 @@ For fully explicit, non-random placement, pass features to `build_system` direct
 
 Connection indices (used by `ScaleConnection`, `targets` and shown in `describe()`): `0` joins ground to floor 0, `i` joins floor `i-1` to floor `i`, and in a chain the last index joins the top floor to ground.
 
+## Layering variations
+
+To vary a system that has already been sampled (for example, damage on top of a client), sample new features for the same baseline and build from both lists:
+
+```python
+from dynsim import build_system, sample_features, ScaleConnectionSpec
+
+client = build_system("tower", 5, m=10, k=4000).sample(1)          # a variation of a baseline
+new = sample_features(2, client.kind, client.ndof, client.m, client.k, client.c,
+                      feature_types=[ScaleConnectionSpec(n=1, k_range=(0.5, 0.7))])
+damaged = build_system(client.kind, client.ndof, client.m, client.k, client.c,
+                       features=client.features + tuple(new))      # the client's changes, then the new ones
+```
+
+Features apply in order, and nothing is replaced: scalings of the same connection or mass multiply, and added ground springs and dampers on the same floor act in parallel (their values add). `describe()` lists every feature in order, and `damaged.features[len(client.features):]` is just the new ones. Ranges stay relative to the original baseline `m`, `k`, `c`. The diagrams support one appendage per floor, so avoid adding a second appendage to a floor that already has one.
+
 ## Diagrams
 
 ```python
