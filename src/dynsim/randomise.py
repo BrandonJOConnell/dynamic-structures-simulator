@@ -13,19 +13,29 @@ A system is a baseline (tower or chain) plus a list of "features" that perturb i
 K, C and M are assembled from connection elements and lumped masses, so every feature is just
 a change to those. The baseline reproduces make_mdof_tower / make_mdof_chain exactly.
 
+Build a baseline once, then draw random variations of it:
+
+>>> base = build_system("tower", 6, m=10, k=4000)       # the structure (no features)
+>>> rs = base.sample(42)                                # one random variation
+>>> population = [base.sample(seed) for seed in range(100)]
+
+`sample_system(42, "tower", 6, m=10, k=4000)` is a shortcut for build_system(...).sample(42).
+`sample` only works on an unmodified baseline (a system with no features).
+
 Choosing which feature types are randomised
 -------------------------------------------
 Each feature type has a matching sampler "spec" that says how to draw features of that type.
-Pass the ones you want via `feature_types`, either by name (default settings) or as spec
-objects (custom settings):
+Pass the ones you want via `feature_types` (to `sample` or `sample_system`), either by name
+(default settings) or as spec objects (custom settings):
 
->>> sample_system(42, "tower", 6)                                   # all types, defaults
->>> sample_system(42, "tower", 6, feature_types=["scale", "mass"])  # no ground springs
->>> sample_system(42, "chain", 8, feature_types=[
-...     ScaleConnectionSpec(n=(1, 1), factor_range=(0.25, 0.5)),    # exactly one softened link
+>>> base = build_system("tower", 6)
+>>> base.sample(42)                                                 # default types
+>>> base.sample(42, feature_types=["scale", "mass"])                # no ground springs
+>>> build_system("chain", 8).sample(42, feature_types=[
+...     ScaleConnectionSpec(n=(1, 1), k_range=(0.25, 0.5)),         # exactly one softened link
 ...     ScaleMassSpec(n=(0, 3)),
 ... ])
->>> sample_system(42, "tower", 6, feature_types=[])                 # unmodified baseline
+>>> base.sample(42, feature_types=[])                               # unmodified baseline
 
 How many of each type
 ---------------------
@@ -60,14 +70,15 @@ Give a spec `targets` to restrict it to chosen connections (ScaleConnectionSpec)
 within the spec's range, so pin them with e.g. factor_range=(2, 2). With `targets` and no `n`,
 every target is changed; give `n` to pick a random subset of the targets instead.
 
->>> ScaleConnectionSpec(targets=3, factor_range=(0.3, 0.6))   # soften connection 3, by 0.3-0.6x
+>>> ScaleConnectionSpec(targets=3, k_range=(0.3, 0.6))        # soften connection 3, by 0.3-0.6x
 >>> ScaleMassSpec(targets=[2, 4], factor_range=(2, 2))        # double the mass of floors 2 and 4
 >>> GroundSpringSpec(targets=[0, 5], n=1)                     # one ground spring, on floor 0 or 5
 
 Extra mass-spring-damper on top
 -------------------------------
->>> sample_system(42, "tower", 6, feature_types=["appendage"])      # one, on the top floor
->>> sample_system(42, "chain", 6, feature_types=[AppendageSpec(attach="random", n=(1, 2))])
+>>> base = build_system("tower", 6)
+>>> base.sample(42, feature_types=["appendage"])                    # one, on the top floor
+>>> build_system("chain", 6).sample(42, feature_types=[AppendageSpec(attach="random", n=(1, 2))])
 >>> build_system("tower", 6, features=[AddAppendage(attach=5, m=1.0, k=800, c=0.6)])
 
 "top" means the last floor (index ndof-1: the top of a tower, the end mass of a chain).
@@ -81,7 +92,7 @@ own types.
 
 Other usage
 -----------
->>> rs = sample_system(42, "tower", 6)
+>>> rs = build_system("tower", 6).sample(42)
 >>> rs.system.K          # perturbed stiffness matrix
 >>> rs.describe()        # human-readable record of what was changed
 >>> rs.features          # the exact features applied (ground truth)
@@ -267,6 +278,8 @@ class RandomisedSystem:
     A built system together with the ground-truth record of how it was made.
 
     `ndof` is the number of baseline floors. If appendages were added, `system.ndof` is larger.
+    `m`, `k` and `c` are the baseline parameters it was built from (`m` per floor), before any
+    feature was applied.
     """
 
     system: SystemMatrices
@@ -274,10 +287,29 @@ class RandomisedSystem:
     ndof: int
     features: tuple[Feature, ...]
     connections: tuple[Connection, ...]
+    m: tuple[float, ...]
+    k: float
+    c: float
 
     def describe(self) -> list[str]:
         """One line per feature (empty list = unmodified baseline)."""
         return [f.describe() for f in self.features]
+
+    def sample(
+        self, rng: int | np.random.Generator | None = None, feature_types: Sequence | None = None
+    ) -> RandomisedSystem:
+        """
+        Draw random features for this baseline and return the modified system. `rng` can be a seed
+        or a Generator, and `feature_types` is as for `sample_system` (default: the standard types).
+        Only an unmodified baseline can be sampled from, so this raises ValueError if the system
+        already has features.
+        """
+        if self.features:
+            raise ValueError("sample() needs an unmodified baseline, but this system already has features")
+        if feature_types is None:
+            feature_types = DEFAULT_FEATURE_TYPES
+        feats = sample_features(rng, self.kind, self.ndof, self.m, self.k, self.c, feature_types)
+        return build_system(self.kind, self.ndof, self.m, self.k, self.c, features=feats)
 
 
 def build_system(
@@ -292,6 +324,7 @@ def build_system(
     masses = np.broadcast_to(np.asarray(m, dtype=float), (ndof,)).tolist()  # list: features may append
     conns = baseline_connections(kind, ndof, k, c)
     n_base = len(conns)
+    base_m = tuple(masses)  # before appendages add dofs
 
     for f in features:
         if isinstance(f, ScaleConnection) and not 0 <= f.index < n_base:
@@ -306,6 +339,9 @@ def build_system(
         ndof=ndof,
         features=tuple(features),
         connections=tuple(conns),
+        m=base_m,
+        k=k,
+        c=c,
     )
 
 
@@ -676,7 +712,8 @@ def sample_system(
     c: float = DEFAULT_C,
     feature_types: Sequence = DEFAULT_FEATURE_TYPES,
 ) -> RandomisedSystem:
-    """Sample features and build the system. `rng` can be a seed or a Generator."""
-    rng = np.random.default_rng(rng)  # returns Generators unchanged
-    feats = sample_features(rng, kind, ndof, m=m, k=k, c=c, feature_types=feature_types)
-    return build_system(kind, ndof, m=m, k=k, c=c, features=feats)
+    """
+    Build a baseline and sample features for it, a shortcut for
+    `build_system(kind, ndof, m, k, c).sample(rng, feature_types)`. `rng` can be a seed or a Generator.
+    """
+    return build_system(kind, ndof, m=m, k=k, c=c).sample(rng, feature_types)

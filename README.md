@@ -43,10 +43,11 @@ brew install poppler                # pdftocairo
 
 ```python
 from dynsim import (AppendageSpec, GroundDamperSpec, GroundSpringSpec, ScaleConnectionSpec,
-                    ScaleMassSpec, sample_system, render_svg)
+                    ScaleMassSpec, build_system, render_svg)
 
-rs = sample_system(
-    111, "chain", 5,                      # seed, kind ("tower" or "chain"), number of floors
+base = build_system("chain", 5)           # the baseline: kind ("tower" or "chain"), number of floors
+rs = base.sample(                         # one random variation of it
+    111,                                  # seed
     feature_types=[
         ScaleConnectionSpec(n=2, k_range=(0.5, 2.0), c_range=(0.5, 2.0)),  # two connections: stiffness
                                           # and damping rescaled independently
@@ -71,25 +72,30 @@ rs.system.modal.wn                        # natural frequencies (Hz): 2.01, 3.24
 render_svg(rs, "chain_111.svg")           # the diagram above
 ```
 
-`rs` is a `RandomisedSystem`: `rs.system` (`SystemMatrices` with `M`, `K`, `C`), `rs.features` (the exact feature objects applied), `rs.connections`, `rs.kind`, `rs.ndof`. `build_system("tower", 6, features=[...])` builds a system from an explicit feature list, with no randomness.
+`base` and `rs` are both `RandomisedSystem` objects: `.system` (`SystemMatrices` with `M`, `K`, `C`), `.features` (the exact feature objects applied), `.connections`, `.kind`, `.ndof`, and the baseline `.m`, `.k`, `.c` they were built from. A baseline has no features. `build_system("tower", 6, features=[...])` builds a system from an explicit feature list, with no randomness.
+
+`sample_system(111, "chain", 5, feature_types=[...])` is a shortcut for the same thing in one call.
 
 Seeds reproduce the same system within one numpy version. numpy does not promise identical streams across versions, so keep `rs.features` if you need exact reproducibility later.
 
 ## Changing the baseline
 
-The baseline structure is set by `m`, `k` and `c` (defaults `5`, `2500`, `2`). Pass them to `sample_system` or `build_system`:
+The baseline structure is set by `m`, `k` and `c` (defaults `5`, `2500`, `2`). Pass them to `build_system`, then draw as many random variations of it as you like:
 
 ```python
-sample_system(42, "tower", 5, m=10, k=4000, c=5)             # heavier, stiffer, more damped
-sample_system(42, "chain", 5, m=[10, 8, 6, 4, 2])            # a different mass on each floor
-build_system("tower", 5, m=10, k=4000, c=5, features=[])     # same baseline, no randomness
+base = build_system("tower", 5, m=10, k=4000, c=5)           # heavier, stiffer, more damped
+build_system("chain", 5, m=[10, 8, 6, 4, 2])                 # a different mass on each floor
 make_mdof_tower(5, m=10, k=4000, c=5)                        # matrices only, no feature bookkeeping
+
+population = [base.sample(seed) for seed in range(100)]      # 100 variations of the same baseline
+sample_system(42, "tower", 5, m=10, k=4000, c=5)             # shortcut: build and sample in one call
 ```
 
 - `m` is a single value or one value per floor. `k` and `c` are single values, shared by every connection.
 - In a **tower**, each storey has two spring-damper columns, so every connection has stiffness `2k` and damping `2c`. A **chain** connection has `k` and `c`, plus one extra connection from the top floor to ground.
 - Random changes are relative to this baseline: the factor ranges in `ScaleConnectionSpec`, `ScaleMassSpec` and `AppendageSpec`, and the ground spring and damper ranges (× baseline connection stiffness and damping), all follow your `m`, `k` and `c`.
-- `feature_types=[]` gives the unmodified baseline, which is a quick way to check your values.
+- `build_system` with no features is the unmodified baseline, which is a quick way to check your values.
+- `.sample()` only works on an unmodified baseline: it raises a `ValueError` if the system already has features.
 - Appendage degrees of freedom come after the baseline ones: `rs.ndof` is the baseline count and `rs.system.ndof` includes appendages.
 
 ## Choosing what is randomised
@@ -97,10 +103,11 @@ make_mdof_tower(5, m=10, k=4000, c=5)                        # matrices only, no
 Pass `feature_types` to say which kinds of change to include and how many. Use a name for default settings, or a spec object to customise:
 
 ```python
-sample_system(42, "tower", 6)                                    # defaults: "scale", "ground", "mass"
-sample_system(42, "tower", 6, feature_types=["scale", "mass"])   # no ground springs
-sample_system(42, "tower", 6, feature_types=[])                  # the unmodified baseline
-sample_system(42, "tower", 6, feature_types=[
+base = build_system("tower", 6)
+base.sample(42)                                                  # defaults: "scale", "ground", "mass"
+base.sample(42, feature_types=["scale", "mass"])                 # no ground springs
+base.sample(42, feature_types=[])                                # the unmodified baseline
+base.sample(42, feature_types=[
     ScaleConnectionSpec(n=(1, 1), k_range=(0.25, 0.5)),          # exactly one link, 2x to 4x softer
     "appendage",                                                 # plus one mass on top
 ])
@@ -121,7 +128,7 @@ sample_system(42, "tower", 6, feature_types=[
 - **Your own feature type:** any object with a `sample(rng, ctx) -> list[feature]` method works in `feature_types`; a feature needs `apply(conns, masses)` and `describe()`.
 
 ```python
-sample_system(42, "tower", 6, feature_types=[
+base.sample(42, feature_types=[
     ScaleConnectionSpec(targets=3, k_range=(0.3, 0.6)),        # soften connection 3, by 0.3-0.6x
     ScaleMassSpec(targets=[2, 4], factor_range=(2, 2)),        # double the mass of floors 2 and 4
     GroundSpringSpec(targets=[0, 5], n=1),                     # one ground spring, on floor 0 or 5
@@ -157,7 +164,8 @@ from dynsim import to_tikz, write_tex, render_svg, render_batch
 print(to_tikz(rs))                        # a tikzpicture to paste into your own document
 write_tex(rs, "fig.tex")                  # a standalone .tex file
 render_svg(rs, "fig.svg")                 # compile with pdflatex and convert to SVG
-render_batch([sample_system(s, "tower", 4) for s in range(10)], "figs", stem="tower")
+tower = build_system("tower", 4)
+render_batch([tower.sample(s) for s in range(10)], "figs", stem="tower")
 ```
 
 Options: `labels="none"` (no numbers), `legend=False`, `index_base=1` (number floors from 1), `spring="zigzag"` (pointed springs instead of coils). To use `to_tikz` output in your own LaTeX you need `\usepackage{tikz}` and `\usetikzlibrary{decorations.pathmorphing}`. Towers are drawn vertically, chains horizontally. Springs and dampers added to the same floor are parallel elements and are drawn as one pair; a spring with no damper (or a damper with no spring) is drawn without the missing symbol. The renderer supports at most one appendage per floor, attached to a baseline floor.

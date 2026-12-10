@@ -16,7 +16,6 @@ from dynsim import (
     ScaleMassSpec,
     build_system,
     render_svg,
-    sample_system,
 )
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "img"
@@ -33,11 +32,13 @@ def feature_types(kind: str) -> list:
     ]
 
 
+baselines = {kind: build_system(kind, 5) for kind in ("tower", "chain")}
+
 systems = {
-    "baseline_tower": build_system("tower", 5),
-    "baseline_chain": build_system("chain", 5),
-    "random_tower": sample_system(SEED, "tower", 5, feature_types=feature_types("tower")),
-    "random_chain": sample_system(SEED, "chain", 5, feature_types=feature_types("chain")),
+    "baseline_tower": baselines["tower"],
+    "baseline_chain": baselines["chain"],
+    "random_tower": baselines["tower"].sample(SEED, feature_types=feature_types("tower")),
+    "random_chain": baselines["chain"].sample(SEED, feature_types=feature_types("chain")),
 }
 
 for name, rs in systems.items():

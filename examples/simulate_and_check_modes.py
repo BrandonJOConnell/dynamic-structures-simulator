@@ -23,8 +23,8 @@ from dynsim import (
     GroundSpringSpec,
     ScaleConnectionSpec,
     ScaleMassSpec,
+    build_system,
     make_state_matrices,
-    sample_system,
     simulate_discrete_ssm,
     van_loan_discretisation,
 )
@@ -39,10 +39,9 @@ parser.add_argument("--out", type=Path, default=default_out)
 args = parser.parse_args()
 
 # 1. A randomised system: the same draw as the README gallery's chain
-rs = sample_system(
+base = build_system("chain", 5)
+rs = base.sample(
     111,
-    "chain",
-    5,
     feature_types=[
         ScaleConnectionSpec(n=2, k_range=(0.5, 2.0), c_range=(0.5, 2.0)),
         GroundSpringSpec(n=1),
