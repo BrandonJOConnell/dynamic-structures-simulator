@@ -31,6 +31,7 @@ from .randomise import (
     sample_features,
     sample_system,
 )
+from .serialise import load_system, save_system
 from .simulate import build_frf, simulate_discrete_ssm, van_loan_discretisation
 from .systems import (
     ModalProperties,
@@ -64,6 +65,7 @@ __all__ = [
     "SystemMatrices",
     "build_frf",
     "build_system",
+    "load_system",
     "make_mdof_chain",
     "make_mdof_tower",
     "make_state_matrices",
@@ -72,6 +74,7 @@ __all__ = [
     "render_svg",
     "sample_features",
     "sample_system",
+    "save_system",
     "simulate_discrete_ssm",
     "to_standalone_tex",
     "to_tikz",

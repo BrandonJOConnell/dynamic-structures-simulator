@@ -172,6 +172,19 @@ damaged = build_system(client.kind, client.ndof, client.m, client.k, client.c,
 
 Features apply in order, and nothing is replaced: scalings of the same connection or mass multiply, and added ground springs and dampers on the same floor act in parallel (their values add). `describe()` lists every feature in order, and `damaged.features[len(client.features):]` is just the new ones. Ranges stay relative to the original baseline `m`, `k`, `c`. The diagrams support one appendage per floor, so avoid adding a second appendage to a floor that already has one.
 
+## Saving and loading
+
+```python
+from dynsim import load_system, save_system
+
+save_system(rs, "chain_111.json", seed=111)    # seed is optional, a note of where it came from
+same = load_system("chain_111.json")           # identical matrices, features and describe()
+```
+
+The file stores the baseline (`kind`, `ndof`, `m`, `k`, `c`) and the ordered list of features, each tagged with its `type`. The matrices are not stored: `load_system` rebuilds them with `build_system`. This is exact whatever numpy or dynsim version you load with, which a seed alone cannot promise. `seed` is metadata only and is never used when loading.
+
+The file has a `schema_version` that changes only if the layout of existing data changes. A file from a newer dynsim than yours is refused with a clear message, as are unknown feature types. Only the built-in feature types can be saved.
+
 ## Diagrams
 
 ```python
@@ -215,7 +228,7 @@ uv run python examples/make_gallery.py   # regenerate docs/img/*.svg
 
 ## Roadmap
 
-Ideas rather than promises: nonlinear elements (Duffing, bilinear, gap) with a time-domain simulator; saving and loading ground-truth records as JSON; other topologies.
+Ideas rather than promises: nonlinear elements (Duffing, bilinear, gap) with a time-domain simulator; other topologies.
 
 ## Citing
 
